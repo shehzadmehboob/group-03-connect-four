@@ -1,0 +1,25 @@
+depth,setting,mean_nodes,median_nodes,mean_final_iteration_nodes,mean_table_hits,boards_fewer_nodes_than_alpha_beta
+1,Alpha-Beta center first,7.9,8.0,7.9,0,0
+1,"Deepening, no table",7.9,8.0,7.9,0,0
+1,Deepening + table,7.9,8.0,7.9,0,0
+2,Alpha-Beta center first,24.2,22.0,24.2,0,0
+2,"Deepening, no table",32.2,29.5,24.2,0,0
+2,Deepening + table,27.3,22.0,19.4,0,2
+3,Alpha-Beta center first,106.3,98.5,106.3,0,0
+3,"Deepening, no table",138.5,131.0,106.3,0,0
+3,Deepening + table,103.4,78.0,76.1,0,5
+4,Alpha-Beta center first,255,229.0,255,0,0
+4,"Deepening, no table",393.5,369.0,255,0,0
+4,Deepening + table,237.6,161.0,134.2,8.4,7
+5,Alpha-Beta center first,873.7,793.5,873.7,0,0
+5,"Deepening, no table",1267.2,1228.5,873.7,0,0
+5,Deepening + table,672.8,420.0,435.2,23.7,7
+6,Alpha-Beta center first,2302.7,2205.0,2302.7,0,0
+6,"Deepening, no table",3569.8,3433.5,2302.7,0,0
+6,Deepening + table,1370.2,771.0,697.4,84.6,9
+7,Alpha-Beta center first,7712.2,6113.0,7712.2,0,0
+7,"Deepening, no table",11282.1,9546.5,7712.2,0,0
+7,Deepening + table,3175.2,1574.5,1805.1,189.6,10
+8,Alpha-Beta center first,18788.8,14766.0,18788.8,0,0
+8,"Deepening, no table",30070.9,24312.5,18788.8,0,0
+8,Deepening + table,6172.6,2574.0,2997.3,483.4,10

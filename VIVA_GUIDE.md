@@ -35,7 +35,9 @@
 | Is Hard unbeatable? | Hard sees only five plies and uses an approximate heuristic. A threat just beyond its horizon can still beat it. |
 | Where did you get data? | The program generated 12 legal game histories using seed 344 and kept only unfinished positions. Every search setting sees each exact board and side to move. |
 | What limitations matter? | The data are small and randomly generated. Counts describe search effort on those boards. Timings depend on the machine, and the benchmark does not estimate win rate. |
-| What would you improve next? | Try tactical ordering that searches immediate wins and blocks first. Use iterative deepening for time control or a transposition table to reuse work on repeated positions. |
+| What is the bonus? | `choose_move_deepening` in `ai.py`: iterative deepening (search depth 1, 2, … in turn) with a transposition table keyed by Zobrist hashing. It gives the same score as Minimax and at depth 8 visited 67.1% fewer nodes than center-first Alpha–Beta. |
+| Why does iterative deepening help if it repeats the shallow searches? | Alone it costs more. With the table, the best move found at each depth is tried first at the next, so the deeper search prunes far more. The shallow rounds are cheap compared with the last one. |
+| What would you improve next? | Use the deepening search in the GUI with a time limit so Hard searches as deep as time allows. Try tactical ordering that searches immediate wins and blocks first, and measure win rates between difficulty levels with swapped first players. |
 
 ## Trace pruning on paper
 
@@ -50,7 +52,8 @@ Draw a MAX root with two MIN children. Give the left MIN child leaves **4 and 6*
 
 1. Run `py main.py`, select Human vs AI, and play column **4**. Point out the AI’s depth, nodes and cutoffs.
 2. Switch to AI vs AI, select Easy for Gold and Medium for Teal, and press **Play AI match**. Pause when you want to explain the board and resume until a win or draw.
-3. Open `results/summary.csv` and the two plots. At depth 5, the mean visits were **12,814**, **2,444.6**, and **873.7** for Minimax, left-first Alpha–Beta, and center-first Alpha–Beta.
+3. Open `results/summary.csv` and the plots. At depth 5, the mean visits were **12,814**, **2,444.6**, and **873.7** for Minimax, left-first Alpha–Beta, and center-first Alpha–Beta.
 4. Open `ai.py` and trace one recursive call. Point out where the board is restored and where the cutoff happens.
+5. Bonus: open `results/deepening_summary.csv` or Figure 4 of the report. At depth 8 the table version needed about 6,173 nodes against 18,789 for center-first Alpha–Beta, with the same scores.
 
 Each member should run the project, read all three main Python files, and practice the same explanation. Prepare one example of your own verified work, one limitation, and one test you can explain.
