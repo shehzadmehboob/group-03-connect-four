@@ -17,6 +17,12 @@ SETTINGS = [
     ("Alpha-Beta left first", True, False),
     ("Alpha-Beta center first", True, True),
 ]
+BONUS_SETTINGS = [
+    ("Fixed depth", False, False),
+    ("Table only", True, False),
+    ("Iterative only", False, True),
+    ("Both bonuses", True, True),
+]
 
 
 def generate_positions():
@@ -92,6 +98,33 @@ def summarize(trials):
     return summary
 
 
+def run_bonus_experiments(positions):
+    """Compare both bonuses independently at the Hard setting."""
+    trials = []
+    depth = max(DEPTHS)
+    for position, (board, player, _) in enumerate(positions, start=1):
+        baseline_score = None
+        for name, use_table, iterative in BONUS_SETTINGS:
+            result = choose_move(board, player, depth, use_table=use_table, iterative=iterative)
+            if baseline_score is None:
+                baseline_score = result.score
+            elif result.score != baseline_score:
+                raise AssertionError(f"Bonus score mismatch on position {position}")
+            trials.append({
+                "position": position,
+                "setting": name,
+                "depth": depth,
+                "move": result.column + 1,
+                "score": result.score,
+                "passes": result.passes,
+                "nodes": result.nodes,
+                "cache_hits": result.cache_hits,
+                "positions_searched": result.nodes - result.cache_hits,
+                "time_ms": round(result.milliseconds, 3),
+            })
+    return trials
+
+
 def make_plots(summary):
     import matplotlib
     matplotlib.use("Agg")
@@ -136,8 +169,10 @@ def main():
     ])
     write_csv(OUTPUT / "trials.csv", trials)
     write_csv(OUTPUT / "summary.csv", summary)
+    bonus = run_bonus_experiments(positions)
+    write_csv(OUTPUT / "bonus_trials.csv", bonus)
     make_plots(summary)
-    print(f"Saved {len(trials)} trials, the summary table and both plots in {OUTPUT}")
+    print(f"Saved {len(trials)} baseline trials, {len(bonus)} bonus trials and plots in {OUTPUT}")
 
 
 if __name__ == "__main__":

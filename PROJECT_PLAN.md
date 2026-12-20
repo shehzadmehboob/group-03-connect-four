@@ -12,7 +12,6 @@
 | Core implementation | Implement gravity, legal moves, four winning directions, draws, Minimax and Alpha–Beta | `game.py`, `ai.py`, and automated tests |
 | Demo | Build the two game modes, three depths, keyboard input, reset and AI match controls | `main.py` and the GUI image in the report |
 | Experiments | Replay 12 generated boards and run three settings at depths 1–5 | Reproducible script, 180 trials, comparison tables and two plots |
-| Bonus | Iterative deepening with a transposition table, checked against Minimax and measured at depths 1–8 | `choose_move_deepening`, six tests, `bonus_experiment.py`, 288 trials and one plot |
 | Report and viva | Compile the IEEE report, include ethics and AI-use disclosure, and rehearse from the viva guide | LaTeX source, report PDF, and viva guide |
 | Group submission | Confirm actual contributions, publish the single GitHub repository, record each member’s real commits, and submit the link and ZIP | Group-owned GitHub history and the submission portal |
 
