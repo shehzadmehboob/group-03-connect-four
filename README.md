@@ -56,7 +56,7 @@ With a LaTeX distribution that includes IEEEtran, run `pdflatex Group_03_Report.
 
 ## GitHub submission
 
-Each member has an assigned branch in the private [Group 3 repository](https://github.com/shehzadmehboob/group-03-connect-four). Follow [TEAM_WORKFLOW.md](TEAM_WORKFLOW.md) for the file split, commits, pull requests and merge order.
+The final project is on the main branch of the private [Group 3 repository](https://github.com/shehzadmehboob/group-03-connect-four). The course brief requests the repository link, a ZIP of the final source and an IEEE conference report prepared in LaTeX. The [compiled report](report/Group_03_Report.pdf) and editable source are in the report folder. The [team workflow](TEAM_WORKFLOW.md) documents the file split and merge order.
 
 ## Sources
 

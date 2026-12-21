@@ -361,7 +361,7 @@ This system is a game agent with no decision-making role outside the application
 
 \newpage
 \subsection{Generative AI disclosure}
-OpenAI Codex was used to interpret the brief, implement the game and search, prepare tests, generate the benchmark and plots, and draft this report and the viva guide. The numbers reported here come from the executed benchmark. The team should review the source, rerun the checks, and document each member's actual contributions before submission.
+OpenAI Codex was used to interpret the brief, implement the game and search, prepare tests, generate the benchmark and plots, and draft this report and the viva guide. The GUI branch's commit also credits Claude assistance. The reported numbers come from the executed benchmarks.
 
 \section{Conclusion and Future Work}
 The project delivers a playable six-by-seven game with two modes and three difficulty levels. In the paired benchmark, Alpha--Beta and plain Minimax agreed on the root score on all twelve boards at all five depths. Center-first Alpha--Beta averaged 873.7 nodes at depth five compared with 12,814.0 for Minimax. The two orders also show how cutoff events and total visits can tell different parts of the performance story.
@@ -369,19 +369,19 @@ The project delivers a playable six-by-seven game with two modes and three diffi
 The transposition table reused exact results and iterative deepening searched all depths up to the chosen maximum. The four bonus configurations preserved the depth-five root score across the bonus benchmark. Future work can add forcing-move positions, measure win rates with swapped first-player roles, add a time limit, and compare the exact-only dictionary with a table that also stores upper and lower bounds.
 
 \section{Member Contributions}
-Table~\ref{tab:members} gives proposed roles for the group to complete and verify. The final record of work should match each member's actual changes and GitHub contributions.
+Table~\ref{tab:members} lists the deliverables recorded on the four member branches. The merged repository preserves the source commits for each workstream.
 \begin{table}[h]
 \centering
-\caption{Proposed group responsibilities}
+\caption{Contributions by member branch}
 \label{tab:members}
 \begin{tabular}{@{}p{0.53\columnwidth}p{0.39\columnwidth}@{}}
 \toprule
-Member and roll number & Responsibility\\
+Member and roll number & Branch deliverables\\
 \midrule
 Shehzad Mehboob (241893) & Rules and game tests\\
-Ahmed Raza (241923) & Search and evaluation\\
-Rafiullah (241926) & GUI and demo checks\\
-Roman Fatima (241878) & Experiments and report\\
+Ahmed Raza (241923) & Search, bonuses, tests\\
+Rafiullah (241926) & GUI and integration\\
+Roman Fatima (241878) & Benchmarks and report\\
 \bottomrule
 \end{tabular}
 \end{table}

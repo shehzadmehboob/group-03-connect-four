@@ -21,11 +21,13 @@ A click or keypress becomes a column index. The GUI asks the rules to place the 
 
 Minimax scores positions from the side choosing the move. That side maximizes the score, and its opponent minimizes it. The search stops at a win, a draw, or its depth limit. At an unfinished leaf, it estimates the position using center occupation and open four-cell windows. Alpha–Beta uses the same scoring and skips branches once their bounds show they cannot improve the decision. Easy, Medium and Hard use 2, 4 and 5 plies. A ply is one move by one player.
 
+The two bonus features are available in both game modes. The transposition table reuses exact scores for repeated states, and iterative deepening searches from depth 1 to the selected limit, using the previous best column as a move-order hint. Both options can be switched independently.
+
 ### What the benchmark found
 
 The experiment uses 12 seeded, legal, unfinished positions and depths 1–5. It compares left-first Minimax, left-first Alpha–Beta and center-first Alpha–Beta, for 180 trials. In all 60 position–depth comparisons the three settings agreed on the root score. At depth 5 they averaged 12,814.0, 2,444.6 and 873.7 visited nodes, respectively. Center-first Alpha–Beta therefore saved about 93.2% of the baseline node visits. The benchmark measures search effort on these positions. A larger sample would give a better picture of ordering performance across different situations.
 
-**Quick launch** Run `py main.py` from the complete project folder. Use `py -m unittest -v` to run all ten board and search tests.
+**Quick launch** Run `py main.py` from the complete project folder. Use `py -m unittest -v` to run all thirteen board and search tests.
 
 ## 2. My part · The board and game rules
 
@@ -84,5 +86,7 @@ Now imagine the connecting piece goes in the middle of a row with matching neigh
 | How expensive is a drop? | It scans up to six cells. For a board with variable height, its worst-case cost grows with the number of rows. |
 
 ### Live demo
+
+For a bonus question, use the histories `1, 2, 3, 4` and `3, 4, 1, 2`. They reach the same board and the same player to move. The table can reuse an exact score at the same remaining depth. When iterative deepening repeats the search at larger depths, every simulated move still calls the same gravity and winning-line functions.
 
 Run `py -m unittest -v test_game`. Open `line_through()` and trace the horizontal example before pointing out the diagonal mirror test. If asked where the rules fit in the rest of the project, show `play_piece()` in the GUI and the place, recurse, undo sequence in `ai.py`.
