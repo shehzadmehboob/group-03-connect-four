@@ -1,0 +1,16 @@
+depth,setting,mean_nodes,mean_cutoffs,mean_skipped_children,mean_nodes_saved,mean_time_ms
+1,Minimax,7.917,0,0,0,0.283
+1,Alpha-Beta left first,7.917,0,0,0,0.366
+1,Alpha-Beta center first,7.917,0,0,0,0.306
+2,Minimax,50.083,0,0,0,1.728
+2,Alpha-Beta left first,32,4.333,18.083,18.083,0.913
+2,Alpha-Beta center first,24.25,4.833,25.833,25.833,0.702
+3,Minimax,323.333,0,0,0,11.178
+3,Alpha-Beta left first,150.333,16.583,65.417,173,3.991
+3,Alpha-Beta center first,106.333,12.167,58.833,217,3.564
+4,Minimax,2007.167,0,0,0,74.536
+4,Alpha-Beta left first,548.5,95.583,397.5,1458.667,16.872
+4,Alpha-Beta center first,255,64.917,344,1752.167,6.762
+5,Minimax,12814,0,0,0,496.41
+5,Alpha-Beta left first,2444.583,349.583,1380.333,10369.417,72.117
+5,Alpha-Beta center first,873.667,151.25,744.083,11940.333,24.157

@@ -1,0 +1,397 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\title{Connect-Four Game with an Alpha--Beta AI Agent}
+\author{\IEEEauthorblockN{Shehzad Mehboob (241893), Ahmed Raza (241923),\\
+Rafiullah (241926), and Roman Fatima (241878)}
+\IEEEauthorblockA{Group 03, CS-344L Artificial Intelligence Lab\\
+Air University Islamabad, Pakistan\\Fall 2026}}
+\begin{document}
+\maketitle
+\begin{abstract}
+This project implements playable Connect-Four with depth-limited Minimax and Alpha--Beta pruning. Its Python interface supports Human versus AI and AI versus AI with three search depths. A paired experiment evaluated plain Minimax, Alpha--Beta with left-first ordering, and Alpha--Beta with center-first ordering on twelve generated nonterminal boards at depths one through five. The methods agreed on the root score in all sixty board--depth cases. At depth five, the mean node counts were 12,814.0, 2,444.6, and 873.7 respectively. Center-first Alpha--Beta therefore reduced the mean search count by 93.2\% relative to plain Minimax. An additional comparison evaluates iterative deepening and an exact-value transposition table on the same positions.
+\end{abstract}
+\begin{IEEEkeywords}
+adversarial search, Minimax, Alpha--Beta pruning, Connect-Four, move ordering
+\end{IEEEkeywords}
+
+\section{Introduction and Problem Statement}
+Connect-Four is a deterministic, two-player game with alternating turns and perfect information. A player places a piece in the lowest empty position of a column. The first side to form four contiguous pieces on a horizontal, vertical or diagonal line wins. A simple rule set gives rise to moves that make an immediate threat, prepare a future threat or force a defense. The computer player must anticipate deliberate replies.
+
+The Group 03 brief specifies a playable \(6\times7\) game, three difficulty levels, a Minimax baseline, an Alpha--Beta agent, a move-ordering comparison and two modes of play \cite{brief}. The agent must choose a legal move given the board and a search depth. The experiment asks how much search can be avoided while keeping the same root value at that depth.
+
+\subsection{Research questions}
+Do the two algorithms return the same root score on identical inputs? How does the amount of work saved by pruning change with depth? Does testing central columns first improve pruning compared with scanning left to right? The primary measure is the number of recursive calls, which can be compared across machines. Time is reported separately to describe responsiveness on the measurement machine.
+
+\newpage
+\section{Related Work}
+Knuth and Moore analyzed Alpha--Beta as an optimization of adversarial game-tree search \cite{knuth}. Search bounds allow a procedure to skip branches whose values cannot change an ancestor's decision. An important consequence is that ordering the candidates differently can change the work of the search while preserving the root value. This supports a controlled experiment where the game rules and scoring function are held fixed.
+
+Allis reported a solution of the standard Connect-Four board using a knowledge-based strategy and supporting search machinery \cite{allis}. The solved-game result concerns what can be forced from the opening under perfect play. The present agent uses a short, explicit lookahead with an approximation at the horizon. Its design makes the code traceable in an undergraduate lab and makes the cost at each depth directly measurable.
+
+\subsection{Choice of baseline}
+Plain Minimax is the baseline because it uses the same legal moves, depth limit and scoring function. A random policy could provide a playing-strength baseline, but it would not perform the same decision calculation. It would therefore answer a different question. Here the comparison uses paired positions, with each algorithm running from the same board and side to move.
+
+The application exposes both algorithms so the difference can also be demonstrated in practice. A live AI match may take different paths when tied moves are tried in a different order. Comparing search work between full live matches alone could mix the effect of ordering with the effect of the boards that happen to arise.
+
+\subsection{Project outputs}
+The project includes source code, tests, benchmark histories, per-trial results, tables, two plots and a runnable desktop demo. The benchmark starts from move histories that can be replayed without the GUI. This is useful when checking whether two settings were evaluated on identical positions. The viva guide includes a trace from input to move choice and a numerical Alpha--Beta example.
+
+\clearpage
+\section{Dataset}
+\subsection{Generation and source}
+Group 03 calls for generated game states \cite{brief}. The dataset is produced by the legal move generator, beginning with an empty board and Gold to move. A pseudorandom generator with seed 344 uniformly chooses among the legal columns on each turn. The sides alternate. If a win occurs on or before the target ply, that history is discarded and generation restarts at the same target. The retained positions are therefore reachable, unfinished states.
+
+There are four positions each at plies 4--7, 12--15 and 20--23. Each group includes two even and two odd lengths, giving both Gold and Teal two turns to move per group. The labels early, middle and later indicate the amount of play completed. Positions with the same amount of play can differ substantially in their tactical structure.
+
+\begin{table}[h]
+\centering
+\caption{Generated benchmark positions}
+\label{tab:data}
+\begin{tabular}{lrrr}
+\toprule
+Group & Plies & Gold to move & Teal to move\\
+\midrule
+Early & 4--7 & 2 & 2\\
+Middle & 12--15 & 2 & 2\\
+Later & 20--23 & 2 & 2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Dataset representation}
+The file \texttt{positions.csv} contains an identifier, move count, side to move, and the ordered columns of the history. Columns in the CSV are numbered 1--7, as they are in the GUI. The engine uses indices 0--6. The next row is determined by gravity. For example, in the history \(4,3,4\), Gold places two disks in column 4 and Teal places one in column 3. At that point Teal moves next.
+
+The generated data contain no observations of people, personal identifiers or online user records. The data are used for evaluation only. The program determines moves by search with hand-chosen weights, so there is no training stage or train/test split.
+
+\newpage
+\subsection{Trial records}
+The file \texttt{trials.csv} stores one row for each position, depth and setting. Each row records the selected move, score, node count, cutoff events, directly skipped children, nodes avoided relative to the matching Minimax run and elapsed milliseconds. The summary CSV averages each measure by depth and setting. Every starting board has equal weight in the mean.
+
+The sampling strategy permits any legal move, including a move a skilled player would avoid. Rejection of histories ending in wins can also make later retained histories differ systematically from unconstrained random play. The generated sample is appropriate for a reproducible cost comparison. A benchmark on human game openings or designed tactical puzzles would test a different range of positions.
+
+\section{Board Representation and Rules}
+The board is a list of six rows with seven entries per row. A cell stores 0 for empty, 1 for Gold or 2 for Teal. The top row has index zero. A column is legal when its top cell is unoccupied. The drop function searches from the bottom upward and returns the destination row to the caller. Full or out-of-range columns leave the board unchanged.
+
+After a move, any new win must pass through the placed piece. The rule function counts matching pieces in both directions on each of the four possible axes. A line of four or more ends the game and provides coordinates to highlight in the UI. If no such line exists and all columns are full, the result is a draw. Checking for a win first handles wins that use the final empty cell.
+
+At the root of a search, the caller can supply a board without its last move. The agent checks that board for a winning line or a full-board draw. At every simulated child, the agent knows the exact location of the last drop, so the local line check is sufficient. The rules are shared by both modes of the GUI, the search and the experiment, which prevents disagreement about what constitutes a valid move.
+
+The rule tests exercise all four directions with legal replay histories, including a reflected diagonal fixture, and a draw reached after 42 alternating drops. They also verify rejection of a full column and out-of-range indices.
+
+\clearpage
+\section{Methodology}
+\subsection{Depth-limited Minimax}
+Each recursive call represents a board and a player to move. The agent evaluates from the perspective of the root player. That side takes the maximum of child scores, and the opponent takes the minimum. With \(s\) a state, \(A(s)\) its set of legal moves, \(T(s,a)\) the resulting state and \(d\) the remaining search depth,
+\begin{equation}
+V(s,d)=
+\begin{cases}
+U(s,d) & s\text{ is terminal},\\
+H(s) & d=0,\\
+\max_{a\in A(s)} V(T(s,a),d-1) & \text{at MAX},\\
+\min_{a\in A(s)} V(T(s,a),d-1) & \text{at MIN}.
+\end{cases}
+\end{equation}
+One ply is one move by either player. Easy searches two plies, Medium four, and Hard five. The terminal utility for a win is \(100000+d\), and for a loss it is \(-100000-d\). Draws score zero. The remaining-depth term favors faster wins and slower losses. Terminal recognition occurs before the heuristic depth check, so a win achieved on the final simulated move receives full terminal utility.
+
+\subsection{Heuristic}
+The heuristic uses center-column occupation and contiguous four-cell windows. The grid contains 24 horizontal windows, 21 vertical windows and 12 in each diagonal slope, for 69 total. The code generates their coordinates once. A window with pieces from both sides has zero weight because it cannot become a four-in-a-row for either side. Open windows containing one, two or three pieces of one side receive the weights in Table~\ref{tab:heuristic}. The weights favor threats with more aligned pieces.
+
+\begin{table}[h]
+\centering
+\caption{Weights in the nonterminal evaluation}
+\label{tab:heuristic}
+\begin{tabular}{lr}
+\toprule
+Pattern & Value for root side\\
+\midrule
+One center piece & 3\\
+Open window with one piece & 1\\
+Open window with two pieces & 8\\
+Open window with three pieces & 40\\
+Empty or mixed window & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For opposing pieces, the same values are subtracted. The heuristic's magnitude is at most \(69(40)+6(3)=2778\), well below the terminal magnitude. An unfinished position with a window whose empty slot cannot be filled immediately can still score for potential. This is a limitation of the approximation. The simulator enforces gravity for every searched move.
+
+\newpage
+\subsection{Alpha--Beta pruning}
+The search starts with \(\alpha=-\infty\) and \(\beta=+\infty\). At MAX, alpha is raised with the best value found. At MIN, beta is lowered with the best value found. When \(\alpha\geq\beta\), the remaining siblings cannot improve the relevant ancestor decision and can be omitted \cite{knuth}. The search records an event only when at least one sibling is actually skipped.
+
+For example, suppose MAX has already received 4 from a different child. If the first explored reply at the current MIN child is worth 2, that child's value can be at most 2. MAX can keep the alternative worth 4. Further replies to the current child can be skipped without changing the answer. If a reply worth 9 had been explored first, the cutoff would have to wait for additional information.
+
+Plain Minimax and Alpha--Beta share the same recursive function. A flag controls only the bound updates and cutoff decisions. The function places a candidate piece, calls itself for the next turn, then removes the piece. Restoring the board ensures that siblings begin from the same parent state. The candidate column is replaced only when a strictly better score is found, so a tie goes to the first candidate in the chosen order.
+
+\subsection{Move ordering and cost}
+Left-first tries player-facing columns 1 through 7. Center-first tries 4, 3, 5, 2, 6, 1 and 7. Both filter out full columns before trying moves. Central cells participate in many potential winning lines, so center-first is a plausible way to reveal a promising move early. A win or block in an edge column can still be the best choice, and trying it later can make the centered search do more work in an individual position.
+
+For branching factor \(b\) and depth \(d\), plain Minimax takes \(O(b^d)\) time in the worst case. Alpha--Beta has the same worst case and under ideal ordering can examine on the order of \(b^{d/2}\) leaves for balanced trees \cite{knuth}. The recursion is depth first and does not store the complete game tree. A single search board plus an active call stack are sufficient. The fixed geometry also bounds the cost of evaluating any one leaf.
+
+\clearpage
+\section{Implementation}
+\subsection{Modules}
+The project uses Python with its Tkinter interface \cite{python,tk}. The file \texttt{game.py} implements the game rules. The file \texttt{ai.py} generates windows, evaluates leaves and performs search. The GUI lives in \texttt{main.py}. The benchmark \texttt{experiments.py} calls the search directly, so drawing and interaction do not affect the measurements. Matplotlib produces the charts \cite{mpl}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{gui.png}
+\caption{Human versus AI in progress. The last AI move and search measurements appear below the board.}
+\label{fig:gui}
+\end{figure}
+
+\subsection{Interaction}
+In Human versus AI, Gold starts and is controlled by the person. Columns can be selected with the mouse or the keys 1--7. Teal responds automatically. The board marks pieces with letters as well as colors. The GUI highlights the winning pieces, announces a draw, and prevents further drops after termination.
+
+In AI versus AI, the difficulty can be configured separately for each side. Both sides use the currently selected search algorithm and ordering. The match starts paused so the two AI levels can be selected before playback. The user can pause and resume. Changing a setting or pressing New game creates a fresh board.
+
+\newpage
+\subsection{Keeping the window responsive}
+Tkinter owns the live board. A single background worker runs search on a board snapshot while the window remains available for drawing and user interaction. Tkinter checks for a completed result through a timed callback. The GUI applies only the final chosen move, and all GUI updates remain on the Tkinter thread.
+
+On reset or pause, the interface cancels the scheduled callback and discards the pending result. A calculation already underway can finish privately on its snapshot. Its result cannot add a move to a new board or change a paused match. The use of one worker also limits concurrent calculation when the controls are used rapidly.
+
+\subsection{Functional verification}
+The original ten automated tests cover gravity and invalid moves, the four winning directions, a full-board draw, the shape and symmetry of the heuristic, wins for either AI side, an immediate block, preservation of input state, and terminal search. The search equivalence fixture checks that plain and pruned searches give the same score and that the centered variant visits fewer nodes on that board. Three bonus tests verify actual cache hits, final scores, completed passes and terminal behavior.
+
+GUI checks exercised a click and AI response, pause and resume, a match reaching a terminal state, algorithm switching and resetting while a search was pending. The experiment independently checks value agreement on every shared board and depth. These tests address different risks. For example, an error in the shared terminal scoring could affect both search variants equally, so score agreement alone would not detect it.
+
+\subsection{Running and measurement boundaries}
+Run \texttt{py main.py} from the project folder on Windows. The application uses Python 3.10 or later with Tk support. Run \texttt{py -m unittest -v} to exercise the tests. To reproduce the evaluation, install the project requirements and run \texttt{py experiments.py}. The results directory contains both human-readable plots and the CSV tables from which their values are obtained.
+
+The status line reports one AI move at a time. The benchmark also measures single decisions, so earlier moves in a replay history contribute no search work to a trial. The measurement includes root validation, board copying and recursion. GUI drawing, match delays, plotting and reading the dataset are outside the timed search.
+
+\clearpage
+\section{Experiments and Results}
+\subsection{Protocol}
+Twelve positions, five depths and three settings yielded \(12\times5\times3=180\) trials. The settings were plain left-first Minimax, left-first Alpha--Beta and center-first Alpha--Beta. The stop condition and heuristic were fixed across all trials. The experiment checked that pruned root values matched the baseline for all 60 board--depth combinations. It also checked the selected column between the two left-first settings, which use the same tie-break, and checked that neither pruned run exceeded its baseline's node count.
+
+A node is one visited search state, including the root, terminal states and depth-limit leaves. Measurements were run on Windows 11 with CPython 3.14.0 on an Intel Core i7-1165G7. Duration is shown in milliseconds. One timing was taken per trial. The node counts are deterministic for a given program and position.
+
+\begin{table}[h]
+\centering
+\caption{Mean visited nodes across twelve positions}
+\label{tab:nodes}
+\begin{tabular}{rrrr}
+\toprule
+Depth & Minimax & AB left & AB center\\
+\midrule
+1 & 7.9 & 7.9 & 7.9\\
+2 & 50.1 & 32.0 & 24.3\\
+3 & 323.3 & 150.3 & 106.3\\
+4 & 2007.2 & 548.5 & 255.0\\
+5 & 12814.0 & 2444.6 & 873.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{../results/nodes_by_depth.pdf}
+\caption{Mean visits versus search depth. The vertical axis is logarithmic.}
+\label{fig:nodes}
+\end{figure}
+
+\newpage
+\subsection{Interpreting the node counts}
+The root values matched in every case. At depth one each algorithm visits the root and each legal immediate child. Those children are evaluated at once, so none creates further siblings that can be pruned. From depth two onward, both Alpha--Beta variants reduced the mean node count at each measured depth.
+
+At depth five, left-first Alpha--Beta averaged 2,444.6 visits, about 80.9\% fewer than the 12,814.0 Minimax visits. Center-first averaged 873.7 visits, for a 93.2\% reduction with respect to Minimax. Compared directly with left-first Alpha--Beta at this depth, the centered setting visited about 64.3\% fewer nodes on average.
+
+\begin{table}[h]
+\centering
+\caption{Mean elapsed time in milliseconds}
+\label{tab:time}
+\begin{tabular}{rrrr}
+\toprule
+Depth & Minimax & AB left & AB center\\
+\midrule
+1 & 0.283 & 0.366 & 0.306\\
+2 & 1.728 & 0.913 & 0.702\\
+3 & 11.178 & 3.991 & 3.564\\
+4 & 74.536 & 16.872 & 6.762\\
+5 & 496.410 & 72.117 & 24.157\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Timing}
+The centered version took a mean of 24.2 ms at depth five, compared with 496.4 ms for plain Minimax on the measurement machine. This supports center-first Alpha--Beta as the base strategy for the GUI. The two bonus settings are evaluated separately. At depth one, the measurements are fractions of a millisecond. Small startup and operating-system effects can be comparable to the measured differences at that scale.
+
+Timing is secondary to search count because timing can change with hardware, operating-system load and Python version. The fixed execution order and one timed run per case do not provide a measure of timing variability. To make a stronger timing claim, repeat each case and vary the execution order, then report distributions as well as the mean.
+
+\subsection{Choosing moves on ties}
+The two left-first settings selected the same move in every case. The centered setting can visit tied optimal moves in a different order, so tied columns may differ while the value remains the same. This is a practical reason to compare root values and node counts directly when isolating pruning behavior.
+
+\clearpage
+\section{Effect of Move Ordering}
+The two pruned settings change only the order in which children are visited. Figure~\ref{fig:ordering} gives the mean difference between each pruned node count and the corresponding baseline. At depth five, left-first avoided 10,369.4 visits on average and center-first avoided 11,940.3. The difference is approximately 1,570.9 avoided visits per search at that depth.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{../results/ordering_effect.pdf}
+\caption{Mean nodes avoided relative to matching Minimax search.}
+\label{fig:ordering}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\caption{Direct pruning measures by order}
+\label{tab:ordering}
+\begin{tabular}{rrrrr}
+\toprule
+& \multicolumn{2}{c}{Mean cutoffs} & \multicolumn{2}{c}{Mean skips}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Depth & Left & Center & Left & Center\\
+\midrule
+1 & 0.0 & 0.0 & 0.0 & 0.0\\
+2 & 4.3 & 4.8 & 18.1 & 25.8\\
+3 & 16.6 & 12.2 & 65.4 & 58.8\\
+4 & 95.6 & 64.9 & 397.5 & 344.0\\
+5 & 349.6 & 151.3 & 1380.3 & 744.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A cutoff event belongs to one visited node. The skip metric counts the immediate children omitted at those nodes. A skipped child may have an entire subtree beneath it. This is the reason the comparison also measures total nodes avoided relative to Minimax.
+
+\newpage
+\subsection{Explaining the pruning measures}
+At depth two, skipped child visits are at the horizon, so the directly skipped children account for the measured savings. At depth five, skipping a single child early can remove many later visits and their possible cutoffs. Thus center-first can register fewer cutoff events and fewer direct skips while still avoiding more visits overall. In the depth-five rows the direct skips are only a small portion of the nodes avoided. This distinction matters when comparing searches with counters that report different aspects of pruning.
+
+Across the 60 board--depth pairs, center-first visited fewer nodes in 42 cases, the same number in 13, and more nodes in five. All twelve depth-one results were ties. When a position contains a forcing move on an edge, static ordering may test several weaker moves before reaching the forcing one. One extension is to rank immediate wins first and compulsory blocks next, using the geometric order to resolve other choices. That extension would add computation before each expansion. A follow-up comparison should count visits and measure whether the extra ranking cost is offset by the saving.
+
+\subsection{Limitations and validity}
+Because the programs share a move generator and evaluation, equality of root scores cannot establish correctness of the shared functions. Independent expectations in the win, draw and block tests address particular rule and tactic failures. A hand trace of a small tree can verify which score justifies a cutoff.
+
+The benchmark includes a limited number of randomly generated states and excludes finished boards. It does not estimate human win rates, compare difficulty by match outcomes, or measure the best play known for the full game. Endgames with many full columns and boards built around forced threats would be useful supplementary datasets. For strength evaluation, paired games from comparable openings with swapped starting sides could help separate strategy strength from the first-move advantage.
+
+The interface's node count depends on the actual board. A live demo can show the information and search controls, while the reproducible 180-trial experiment gives a consistent comparison across orders. Raw trials make it possible to inspect variation by board rather than relying on a single live result.
+
+\clearpage
+\section{Per-Position Analysis and Reproduction}
+\subsection{Variation at depth five}
+The overall mean summarizes the experiment across a mixture of positions. Table~\ref{tab:stage} separates the twelve boards into their three generation groups. Plain Minimax averaged 18,076.5 visits for the four early boards, falling to 6,067.5 for the four later boards. The centered search did more work on the later group than on the middle group despite the smaller plain baseline. After some columns fill or a win terminates a branch, the number of descendants can fall. The order and availability of tactical replies also change, so the effect on a pruned search cannot be inferred from the move count alone.
+
+\begin{table}[h]
+\centering
+\caption{Mean depth-five visits by board group}
+\label{tab:stage}
+\begin{tabular}{lrrr}
+\toprule
+Group & Minimax & AB left & AB center\\
+\midrule
+Early & 18076.5 & 3725.8 & 1308.0\\
+Middle & 14298.0 & 2273.2 & 610.5\\
+Later & 6067.5 & 1334.8 & 702.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all positions at depth five, the centered visit count ranged from 140 to 2,314, and its median was 793.5. The left-first count ranged from 141 to 7,470, with a median of 2,292. This variation explains why a single demonstration move does not represent the whole distribution.
+
+\subsection{A case that favors left-first}
+Position 3 starts from the history 3, 3, 4, 4, 6, 6, leaving Gold to play. Gold has pieces in columns 3, 4 and 6 at the bottom. Column 5 directly completes the row. At depth five, both settings selected 5 and returned 100004. Left-first visited 687 states while center-first visited 872. Discovering this winning move is only part of the work. The earlier candidates and the bounds found while searching them also affect the final count.
+
+\newpage
+\subsection{Tied winning moves}
+Position 10 has 21 pieces and Teal to play. Teal can win immediately in column 3, 4 or 7. At depth five, the plain Minimax and left-first Alpha--Beta searches each selected column 3. Center-first selected column 4. Both selected columns produce the same terminal score of 100004. The left-first search visited 141 nodes and center-first visited 156. This case illustrates both an actual tie-break difference and a board on which the left-first order pruned slightly more.
+
+\subsection{Reproducing one trial}
+Start with the empty board and read the history from \texttt{positions.csv}. For each listed column, subtract one to obtain the internal index, drop the current player's piece and switch turns. Use the side in the CSV for the final search. Call the agent at the desired depth, then convert the result back to one-based column numbering before comparing with \texttt{trials.csv}.
+
+The search counts should match the recorded trial if the board, depth, algorithm and order agree. The Minimax baseline disables pruning and tries the columns from left to right. The left-first pruned setting changes only the pruning flag, and the centered setting also changes the column order. This procedure isolates a discrepancy in one board from any plotting or averaging choices. Duration need not match because it depends on the machine and load.
+
+\subsection{Reading exceptions in an evaluation}
+An ordering claim based on the overall mean should be tested against counterexamples like Positions 3 and 10. In this benchmark, the centered setting improved the typical search and lost on some particular cases. Given a puzzle where immediate tactical threats dominate, a fair comparison would hold the puzzle, depth and heuristic fixed and compare the work of each order on that puzzle. For playing-strength comparisons, the evaluation must change from a single sampled decision to multiple complete games with controlled opening conditions.
+
+\clearpage
+\section{Bonus Search Features}
+\subsection{Transposition table}
+Different legal histories can reach one board. From the empty board, the one-based histories 1, 2, 3, 4 and 3, 4, 1, 2 each leave Gold in columns 1 and 3, Teal in columns 2 and 4, and Gold to move. The transposition table is a dictionary whose key stores an immutable copy of the board, the side to move and the remaining depth. The remaining depth determines the horizon and the magnitude of terminal scores.
+
+The table is created per decision and stores exact score and column pairs. Leaf values are exact. An internal value is saved only when it is strictly inside the original alpha--beta window. A value on or outside that window may be a bound, so the implementation leaves it out. Future visits to the same key can return immediately. The root player's perspective is fixed for the life of one dictionary. The table uses additional memory, and constructing keys adds work on both hits and misses.
+
+\subsection{Iterative deepening}
+With iterative deepening enabled, the agent searches depths one through its selected maximum. The previous pass's best column is tried first at the next root, with the chosen left or center order for the other columns. The final decision comes from the deepest pass. Shallower scores are kept distinct by the table's depth key. The app completes the requested depth and uses no clock deadline.
+
+Both bonus options have independent GUI switches and start enabled. A player can turn either off and compare the last-search line, which includes node visits, cache hits and passes. Easy completes two passes, Medium four and Hard five when deepening is enabled.
+
+\newpage
+\subsection{Matched comparison at depth five}
+The four configurations in Table~\ref{tab:bonus} use the same twelve positions, Alpha--Beta pruning and center-first ordering. In the iterative runs the previous result also changes root ordering. Each of the 48 trials records total visits, cache hits, processed nodes and time in \texttt{bonus\_trials.csv}. All four settings agreed on the final root score for all twelve boards.
+
+\begin{table}[h]
+\centering
+\caption{Mean bonus metrics across twelve boards}
+\label{tab:bonus}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Setting & Passes & Visits & Hits & Processed\\
+\midrule
+Fixed depth & 1 & 873.7 & 0.0 & 873.7\\
+Table only & 1 & 848.8 & 252.9 & 595.9\\
+Iterative only & 5 & 926.4 & 0.0 & 926.4\\
+Both bonuses & 5 & 909.0 & 223.6 & 685.4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Visits count calls, including cached returns. Processed nodes are visits minus hits, which counts calls that perform the rest of the search logic. The table alone reduced mean processed nodes by 31.8\% versus fixed-depth Alpha--Beta. With both features on, 909.0 visits included 223.6 cached returns, leaving 685.4 processed nodes. Iterative deepening by itself used more total visits on these positions because it repeated shallow searches. Its ordering hint can improve the final pass without guaranteeing a reduction across all passes.
+
+On this run the mean times were 35.5, 26.0, 38.8 and 28.7 milliseconds in table order. They describe one run of the bonus comparison. The original fixed-depth experiment reports a separately recorded timing. Dictionary construction and board-key generation have a cost, so lower processed-node counts need not always translate into lower time. Repeated runs and additional tactical positions would help characterize these trade-offs.
+
+\clearpage
+\section{Ethical Considerations}
+\subsection{Fairness and visible information}
+The agent receives the same visible position and current turn that are shown to the human. It uses the known game rules and explores hypothetical replies. It does not read private user data, listen for future input or alter the legal moves available to either player. AI difficulty determines the permitted lookahead and is visible in the controls.
+
+The first mover is an important condition in Connect-Four \cite{allis}. Gold starts every GUI game. For a comparison of two strategies in a later match study, the strategies should swap colors across games or be compared on carefully paired openings. The present cost comparison instead holds the board and side to move fixed for each matched run.
+
+\subsection{Privacy and Pakistani classroom context}
+The game runs offline and requests no login. The dataset contains only generated boards. There is no personal gameplay collection or transmission. Student roll numbers appear in the submission artifacts for identification. The group should use the course submission workflow and restrict repository access where these details are included.
+
+An offline demo avoids depending on network access on a shared or university lab computer once Python and Tk are installed. Mouse and keyboard input accommodate different preferences and letter markers distinguish pieces in addition to color. The custom Tkinter board has not been verified for screen-reader use. The interface is written in English. Urdu labels and accessible announcements for column and row changes could improve access in Pakistani classrooms.
+
+\subsection{Safety, misuse and academic practice}
+This system is a game agent with no decision-making role outside the application. Its experimental timing and node counts apply to a known game simulator. Presenting those results as evidence of AI reliability in settings involving people would be misleading. In a project submission, another misuse would be claiming work that a team member did not perform. The project provides repeatable commands and raw data so each student can check the reported results. Team members should each be prepared to explain an entire turn and a measurable, verified part of their own work.
+
+\newpage
+\subsection{Generative AI disclosure}
+OpenAI Codex was used to interpret the brief, implement the game and search, prepare tests, generate the benchmark and plots, and draft this report and the viva guide. The numbers reported here come from the executed benchmark. The team should review the source, rerun the checks, and document each member's actual contributions before submission.
+
+\section{Conclusion and Future Work}
+The project delivers a playable six-by-seven game with two modes and three difficulty levels. In the paired benchmark, Alpha--Beta and plain Minimax agreed on the root score on all twelve boards at all five depths. Center-first Alpha--Beta averaged 873.7 nodes at depth five compared with 12,814.0 for Minimax. The two orders also show how cutoff events and total visits can tell different parts of the performance story.
+
+The transposition table reused exact results and iterative deepening searched all depths up to the chosen maximum. The four bonus configurations preserved the depth-five root score across the bonus benchmark. Future work can add forcing-move positions, measure win rates with swapped first-player roles, add a time limit, and compare the exact-only dictionary with a table that also stores upper and lower bounds.
+
+\section{Member Contributions}
+Table~\ref{tab:members} gives proposed roles for the group to complete and verify. The final record of work should match each member's actual changes and GitHub contributions.
+\begin{table}[h]
+\centering
+\caption{Proposed group responsibilities}
+\label{tab:members}
+\begin{tabular}{@{}p{0.53\columnwidth}p{0.39\columnwidth}@{}}
+\toprule
+Member and roll number & Responsibility\\
+\midrule
+Shehzad Mehboob (241893) & Rules and game tests\\
+Ahmed Raza (241923) & Search and evaluation\\
+Rafiullah (241926) & GUI and demo checks\\
+Roman Fatima (241878) & Experiments and report\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{00}
+\bibitem{brief} Air University Islamabad, \emph{AI Lab Semester Projects}, CS-344L course handout, Fall 2026.
+\bibitem{knuth} D. E. Knuth and R. W. Moore, \emph{An analysis of alpha-beta pruning}, Artificial Intelligence, vol. 6, no. 4, pp. 293--326, 1975, doi: 10.1016/0004-3702(75)90019-3.
+\bibitem{allis} L. V. Allis, \emph{A Knowledge-based Approach of Connect-Four}, M.Sc. thesis, Vrije Universiteit Amsterdam, 1988. \url{https://tromp.github.io/c4/connect4_thesis.pdf}
+\bibitem{python} Python Software Foundation, \emph{The Python Standard Library}. \url{https://docs.python.org/3/library/}
+\bibitem{tk} Python Software Foundation, \emph{Tkinter: Python interface to Tcl/Tk}. \url{https://docs.python.org/3/library/tkinter.html}
+\bibitem{mpl} Matplotlib Developers, \emph{Matplotlib documentation}. \url{https://matplotlib.org/stable/}
+\end{thebibliography}
+\end{document}

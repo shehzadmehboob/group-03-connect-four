@@ -1,0 +1,2 @@
+# Required for experiments.py plots. Playing the GUI needs only Python and Tk.
+matplotlib==3.10.9
