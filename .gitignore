@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+report/*.aux
+report/*.log
+report/*.out
+report/*.synctex.gz
+Group-03-Connect-Four.zip
